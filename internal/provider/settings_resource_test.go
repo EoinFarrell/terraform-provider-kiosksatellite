@@ -143,7 +143,7 @@ func TestAccSettings_validation(t *testing.T) {
 		err      string
 	}{
 		"remote key":   {`{ "remote.port" = 2325 }`, `remote\.\* settings control the connection`},
-		"hidden key":   {`{ "fleet.id" = "x" }`, `hidden setting`},
+		"fleet key":    {`{ "fleet.id" = "x" }`, `fleet\.\* settings belong to the app's fleet sync`},
 		"unknown key":  {`{ "screensaver.mood" = "clock" }`, `no setting with this key`},
 		"wrong type":   {`{ "screensaver.enabled" = "yes" }`, `Expected a bool`},
 		"out of range": {`{ "screen.default_brightness" = 150 }`, `Must be at most 100`},

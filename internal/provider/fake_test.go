@@ -30,7 +30,7 @@ func newFakeDevice(t *testing.T) (*fakeDevice, *httptest.Server) {
 			{"key": "screensaver.mode", "type": "select", "default": "clock", "options": []string{"clock", "immich", "dashboard"}},
 			{"key": "screen.default_brightness", "type": "number", "default": 80, "min": 0, "max": 100},
 			{"key": "ha.url", "type": "string", "default": ""},
-			{"key": "voice.wake_words", "type": "string", "default": "[\"ok_nabu\"]"},
+			{"key": "voice.wake_words", "type": "string", "default": "[\"ok_nabu\"]", "hidden": true},
 			{"key": "nav.compass_layout", "type": "string", "default": ""},
 			{"key": "ha.token", "type": "password", "default": nil, "secret": true},
 			{"key": "btproxy.key", "type": "string", "default": "", "perDevice": true},

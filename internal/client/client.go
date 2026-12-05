@@ -22,7 +22,6 @@ type Definition struct {
 	Default any      `json:"default"`
 	Value   any      `json:"value"`
 	Secret  bool     `json:"secret"`
-	Hidden  bool     `json:"hidden"`
 	Options []string `json:"options"`
 	Min     *float64 `json:"min"`
 	Max     *float64 `json:"max"`
@@ -99,8 +98,8 @@ func (c *Client) PatchSettings(ctx context.Context, values map[string]any) error
 	if err := c.do(ctx, http.MethodPatch, "/api/settings", token, values, &out); err != nil {
 		return fmt.Errorf("writing settings: %w", err)
 	}
-	// The response shape isn't documented; the WebSocket equivalent returns
-	// "rejected" and "errors", so treat either being non-empty as a failure.
+	// The device replies {"ok": bool, "rejected": [keys], "errors": {key: msg}},
+	// with HTTP 200 even when it refuses a value, so check both fields.
 	for _, field := range []string{"rejected", "errors"} {
 		if v, ok := out[field]; ok && !isEmpty(v) {
 			b, _ := json.Marshal(out)
