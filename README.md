@@ -55,9 +55,12 @@ remote API must be enabled on the device, with an admin password set.
 - **Plan checks every key against the device.** Unknown keys, wrongly typed
   values, numbers out of range and invalid choices fail at plan time, so plan
   needs the device to be reachable.
-- **`remote.*` and hidden settings can't be managed.** Changing `remote.*`
-  could cut off the provider's own connection, and hidden settings are the
-  app's internal state.
+- **`remote.*` and `fleet.*` settings can't be managed.** Changing `remote.*`
+  could cut off the provider's own connection, and `fleet.*` belongs to the
+  app's fleet sync. Settings the device marks hidden (such as
+  `voice.wake_words` or `ha.custom_pages`) are edited through custom screens in
+  the app and can be managed like any other; a few hold the app's runtime
+  state (`voice.pending_selects`, `alarms.runtime`), so don't set those.
 
 `terraform import` isn't supported yet.
 

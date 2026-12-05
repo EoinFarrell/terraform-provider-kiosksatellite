@@ -35,7 +35,7 @@ resource "kiosksatellite_settings" "kitchen" {
 
 ### Required
 
-- `settings` (Dynamic) An object of setting key = value, using the dotted keys from the device's `GET /api/settings` (e.g. `"screensaver.mode" = "immich"`). Lists and objects are accepted for settings the device stores as JSON strings (e.g. `"voice.wake_words" = ["ok_nabu"]`). `remote.*` and hidden settings can't be managed. Secret settings are write-only: drift is reported only if the device says the secret is unset.
+- `settings` (Dynamic) An object of setting key = value, using the dotted keys from the device's `GET /api/settings` (e.g. `"screensaver.mode" = "immich"`). Lists and objects are accepted for settings the device stores as JSON strings (e.g. `"voice.wake_words" = ["ok_nabu"]`). `remote.*` and `fleet.*` settings can't be managed. Secret settings are write-only: drift is reported only if the device says the secret is unset.
 
 ### Read-Only
 

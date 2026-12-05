@@ -57,7 +57,7 @@ func (r *settingsResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Description: "An object of setting key = value, using the dotted keys from the device's " +
 					"`GET /api/settings` (e.g. `\"screensaver.mode\" = \"immich\"`). Lists and objects are " +
 					"accepted for settings the device stores as JSON strings (e.g. `\"voice.wake_words\" = [\"ok_nabu\"]`). " +
-					"`remote.*` and hidden settings can't be managed. Secret settings are write-only: " +
+					"`remote.*` and `fleet.*` settings can't be managed. Secret settings are write-only: " +
 					"drift is reported only if the device says the secret is unset.",
 				Required: true,
 			},
@@ -117,8 +117,8 @@ func validateSetting(key string, v attr.Value, def client.Definition, known bool
 	if !known {
 		return "The device has no setting with this key. Check the spelling, or whether an app update renamed it."
 	}
-	if def.Hidden {
-		return "This is a hidden setting the app uses for internal state, so it can't be managed."
+	if strings.HasPrefix(key, "fleet.") {
+		return "fleet.* settings belong to the app's fleet sync, so they can't be managed."
 	}
 	if v.IsNull() || v.IsUnknown() {
 		return ""
