@@ -1,0 +1,4 @@
+/terraform-provider-kiosksatellite
+dist/
+*.tfstate*
+.terraform/

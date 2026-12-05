@@ -11,7 +11,7 @@ import (
 )
 
 // Generate the registry docs from the schema and examples/.
-//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name kiosksatellite
+//go:generate go tool tfplugindocs generate --provider-name kiosksatellite
 
 // Set by GoReleaser.
 var version = "dev"
