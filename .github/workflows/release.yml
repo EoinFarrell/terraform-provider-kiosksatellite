@@ -1,17 +1,58 @@
-# Builds, signs and publishes a GitHub release when a v* tag is pushed.
-# The Terraform Registry (via the HCP Terraform namespace) picks it up from there.
+# Releases go through a release PR (release-please):
+#
+# 1. Every push to main updates a "chore(main): release x.y.z" PR, which bumps
+#    the version from the conventional commits since the last release and
+#    updates CHANGELOG.md. fix: is a patch, feat: a minor; while on 0.x, a
+#    breaking change is a minor too. docs:, chore:, ci: and the like don't
+#    release on their own.
+# 2. Merging that PR makes release-please tag it and create the GitHub
+#    release; the goreleaser job then builds, signs and uploads the binaries
+#    to it, and the Terraform Registry picks it up. Published registry
+#    versions can't be removed, which is why a person merges the release PR.
+#
+# Tags created by this workflow don't start other workflows, so goreleaser
+# runs here rather than on a tag push. To release an existing tag by hand,
+# run this workflow manually with the tag.
 name: Release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish, e.g. v0.1.1
+        required: true
 permissions:
   contents: write
+  pull-requests: write
 jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          # A token other than GITHUB_TOKEN lets the release PR's own checks
+          # run (GitHub doesn't start workflows for PRs GITHUB_TOKEN opens).
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   goreleaser:
+    needs: release-please
+    # Run for a release-please release, or a manual run with a tag.
+    if: >-
+      always() &&
+      (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:

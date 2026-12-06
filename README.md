@@ -59,7 +59,15 @@ provider_installation {
 
 ## Releasing
 
-Push a `v*` tag. The release workflow builds the binaries with GoReleaser,
-signs the checksums with the GPG key in the `GPG_PRIVATE_KEY` and `PASSPHRASE`
-secrets, and publishes a GitHub release with notes grouped from the commit
-messages. The Terraform Registry picks it up from there.
+Releases go through a release PR, opened and kept up to date by
+[release-please](https://github.com/googleapis/release-please) from the
+[conventional commits](https://www.conventionalcommits.org/) on `main`:
+`fix:` makes a patch release and `feat:` a minor one, and `CHANGELOG.md` is
+written from them. Merge the release PR to publish: the release workflow tags
+it, then GoReleaser builds the binaries, signs the checksums with the GPG key
+in the `GPG_PRIVATE_KEY` and `PASSPHRASE` secrets, and uploads them to the
+GitHub release, which the Terraform Registry picks up.
+
+Published registry versions can't be removed, so check the release PR before
+merging it. To publish an existing tag by hand, run the Release workflow with
+that tag.
