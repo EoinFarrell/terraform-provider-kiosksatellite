@@ -5,9 +5,11 @@
 #    updates CHANGELOG.md. fix: is a patch, feat: a minor; while on 0.x, a
 #    breaking change is a minor too. docs:, chore:, ci: and the like don't
 #    release on their own.
-# 2. Merging that PR makes release-please tag it and create the GitHub
+# 2. Merging that PR makes release-please tag it and create a draft GitHub
 #    release; the goreleaser job then builds, signs and uploads the binaries
-#    to it, and the Terraform Registry picks it up. Published registry
+#    to the draft and publishes it, and the Terraform Registry picks it up.
+#    (The registry reads a release when it's published: publishing before
+#    the binaries are uploaded makes it skip the version.) Published registry
 #    versions can't be removed, which is why a person merges the release PR.
 #
 # Actions are pinned to commit SHAs: the goreleaser job holds the signing key,
