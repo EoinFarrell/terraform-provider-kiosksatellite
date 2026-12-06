@@ -38,9 +38,12 @@ signs:
       - "--detach-sign"
       - "${artifact}"
 release:
-  # release-please creates the release and its notes; goreleaser only adds
-  # the binaries. The changelog below is used only for a release made by hand
-  # from a tag with no release yet.
+  # release-please creates the release as a draft, with its notes; goreleaser
+  # uploads the binaries to that draft and then publishes it. The Terraform
+  # Registry reads a release when it's published, so the files must be there
+  # first. The changelog below is used only for a release made by hand from a
+  # tag with no release yet.
+  use_existing_draft: true
   mode: keep-existing
   extra_files:
     - glob: terraform-registry-manifest.json
