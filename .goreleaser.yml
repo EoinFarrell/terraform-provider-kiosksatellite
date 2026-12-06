@@ -41,5 +41,23 @@ release:
   extra_files:
     - glob: terraform-registry-manifest.json
       name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+# Release notes from the commit messages since the last tag, grouped by
+# conventional-commit type. With use: github, each line is "<sha>: <message>".
 changelog:
-  disable: true
+  use: github
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^[[:xdigit:]]+: feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^[[:xdigit:]]+: fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Documentation
+      regexp: '^[[:xdigit:]]+: docs(\(.+\))??!?:.+$'
+      order: 2
+    - title: Other
+      order: 999
+  filters:
+    exclude:
+      - '^[[:xdigit:]]+: Merge pull request'

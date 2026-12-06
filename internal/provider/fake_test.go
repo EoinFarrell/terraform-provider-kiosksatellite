@@ -68,12 +68,6 @@ func (f *fakeDevice) lastPatch() map[string]any {
 	return f.patches[len(f.patches)-1]
 }
 
-func (f *fakeDevice) patchCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.patches)
-}
-
 func (f *fakeDevice) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

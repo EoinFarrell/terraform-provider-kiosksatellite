@@ -47,23 +47,23 @@ func (p *kioskProvider) Metadata(_ context.Context, _ provider.MetadataRequest, 
 
 func (p *kioskProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages the settings of one Kiosk Satellite device through its remote API. " +
-			"Use one aliased provider block per device.",
+		Description: "Manages the settings of [Kiosk Satellite](https://kiosksatellite.com/) tablets through their remote API. " +
+			"Use one aliased provider block per tablet.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				Description: "Base URL of the device's remote API, e.g. `http://kiosk.example.lan:2324`. " +
+				Description: "Base URL of the tablet's remote API, e.g. `http://kiosk.example.lan:2324`. " +
 					"Can also be set with `KIOSKSATELLITE_URL`.",
 				Optional: true,
 			},
 			"password": schema.StringAttribute{
-				Description: "The device's remote admin password. The provider logs in with it on each run. " +
+				Description: "The tablet's remote admin password. The provider logs in with it on each run. " +
 					"Can also be set with `KIOSKSATELLITE_PASSWORD`.",
 				Optional:  true,
 				Sensitive: true,
 			},
 			"additional_secret_keys": schema.SetAttribute{
-				Description: "Settings to treat as secret even though the device doesn't flag them " +
-					"(for example `btproxy.key`). Their values are never read back from the device.",
+				Description: "Settings to treat as secret even though the tablet doesn't flag them " +
+					"(for example `btproxy.key`). Their values are never read back from the tablet.",
 				Optional:    true,
 				ElementType: types.StringType,
 			},
