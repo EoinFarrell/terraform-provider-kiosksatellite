@@ -1,0 +1,103 @@
+---
+page_title: "Provider: Kiosk Satellite"
+description: |-
+  Manage the settings of Kiosk Satellite tablets as code.
+---
+
+# Kiosk Satellite Provider
+
+{{ .Description | trimspace }}
+
+There's one `kiosksatellite_settings` resource per tablet, listing the settings
+you want Terraform to own. See the [remote API docs](https://kiosksatellite.com/docs/remote-api/)
+for the API underneath. Not affiliated with Kiosk Satellite.
+
+## Getting started
+
+### 1. Prepare the tablet
+
+In the app, open **Settings → Device → Remote Administration**:
+
+- Turn on **Remote administration**.
+- Set an **admin password**. The remote API only starts once a password is set.
+- Note the **port** (2324 by default) and the tablet's address. A DHCP
+  reservation or a DNS name keeps the address stable.
+
+Settings that control the connection itself (`remote.*`) can't be managed by
+this provider, so set them here on the tablet.
+
+### 2. Configure the provider
+
+Use one aliased provider block per tablet:
+
+{{ tffile "examples/provider/provider.tf" }}
+
+The password can also come from `KIOSKSATELLITE_PASSWORD`, and the URL from
+`KIOSKSATELLITE_URL`. The provider logs in with the password on each run. The
+token it gets is kept only in memory, though the tablet treats it as valid for
+7 days (the app's default).
+
+### 3. Find the setting keys
+
+Settings use the app's dotted keys, such as `screensaver.mode` or `ha.url`.
+To list them, with their type, default and current value, ask the tablet:
+
+```shell
+TABLET=http://kiosk-kitchen.example.lan:2324
+read -rs -p 'Admin password: ' PASSWORD; echo   # kept out of shell history
+TOKEN=$(jq -n --arg p "$PASSWORD" '{password: $p}' \
+  | curl -s "$TABLET/api/login" -H 'Content-Type: application/json' -d @- | jq -r .token)
+
+# Every setting
+curl -s -H "Authorization: Bearer $TOKEN" "$TABLET/api/settings" \
+  | jq -r '.settings[] | [.key, .type, (.default|tostring), (.value|tostring)] | @tsv'
+
+# Only the ones you've changed from their defaults: a starting config.
+# Leaves out secrets, the settings the provider can't manage (remote.*, fleet.*)
+# and the app's runtime state.
+curl -s -H "Authorization: Bearer $TOKEN" "$TABLET/api/settings" | jq -r '
+  .settings[]
+  | select(.value != .default and (.secret | not))
+  | select(.key | test("^(remote|fleet)\\.") | not)
+  | select(.key | IN("voice.pending_selects", "alarms.runtime", "screensaver.immich_validated") | not)
+  | "\(.key|tojson) = \(.value|tojson)\(if .perDevice then "  # per-device" else "" end)"'
+```
+
+Before you commit that output, check it for:
+
+- **Secrets the tablet doesn't flag**, such as `btproxy.key`. Its value is
+  printed in plain text. Move it to a sensitive variable and add the key to
+  `additional_secret_keys`.
+- **Per-device settings** (marked `# per-device`), such as `device.name`. If
+  several tablets share a `locals` map, keep these in each tablet's own
+  resource.
+- **Lists and objects stored as JSON strings**, which print as a quoted string.
+  They work as they are, or you can rewrite them as HCL lists and objects.
+
+Each entry also lists `options` for choice settings, `min` and `max` for
+numbers, and flags such as `secret`, `hidden` and `perDevice`.
+
+### 4. Manage settings
+
+See the [`kiosksatellite_settings` resource](https://registry.terraform.io/providers/eoinfarrell/kiosksatellite/latest/docs/resources/settings) for how
+settings are written, compared and validated.
+
+## Things to know
+
+- **The tablet must be awake and reachable when you plan.** The provider reads
+  the tablet's setting definitions during plan, to check every key and value
+  before anything is sent.
+- **Fleet sync.** If a tablet follows a [fleet](https://kiosksatellite.com/docs/fleet/)
+  leader, the leader pushes its synced settings to it. Terraform managing the
+  same settings on a follower would fight the leader on every apply. Manage the
+  leader, or only settings fleet sync doesn't cover. `fleet.*` settings can't
+  be managed at all.
+- **HTTPS isn't supported yet.** With **Use HTTPS** on (`remote.tls`), the
+  tablet uses a self-signed certificate the provider can't verify yet
+  ([#6](https://github.com/EoinFarrell/terraform-provider-kiosksatellite/issues/6)).
+  Use plain HTTP on a trusted network for now.
+- **App versions.** Tested against Kiosk Satellite 2026.11.24. App updates can
+  rename or remove settings; plan fails on a key the tablet no longer has, so
+  you'll see it before anything is applied.
+
+{{ .SchemaMarkdown | trimspace }}

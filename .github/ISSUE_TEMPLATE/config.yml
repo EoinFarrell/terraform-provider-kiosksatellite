@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Kiosk Satellite app issues
+    url: https://github.com/jxlarrea/kiosk-satellite/issues
+    about: Problems with the app itself, not this Terraform provider.

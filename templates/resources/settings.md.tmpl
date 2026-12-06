@@ -1,0 +1,55 @@
+---
+page_title: "kiosksatellite_settings Resource - kiosksatellite"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# kiosksatellite_settings (Resource)
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+## How it behaves
+
+- **Only the keys you list are managed.** Every other setting on the tablet is
+  left alone.
+- **Removing a key, or destroying the resource, changes nothing on the
+  tablet.** The setting keeps its current value; Terraform just stops managing
+  it. Setting a key to `null` means the same.
+- **Drift is detected per key.** A setting changed in the app or the remote UI
+  shows up in the next plan, and apply sets it back.
+- **Updates send only what changed.**
+- **Lists and objects are written as normal values.** Some settings store JSON
+  in a string (`voice.wake_words`, `launcher.apps`, `nav.compass_layout`…). Write
+  them as HCL lists and objects; the provider encodes them, and compares them
+  by meaning, so the tablet reformatting the JSON isn't drift.
+- **Secrets are write-only.** The tablet reads secrets back masked, so the
+  provider compares them with state, and reports drift only when the tablet
+  says a secret is unset. Settings that hold secrets but aren't flagged secret
+  by the tablet (such as `btproxy.key`) can be added to the provider's
+  `additional_secret_keys`.
+- **Plan checks every key against the tablet.** Unknown keys, wrongly typed
+  values, numbers out of range and values outside a setting's choices fail at
+  plan time, before anything is sent.
+- **`remote.*` and `fleet.*` can't be managed.** `remote.*` controls the
+  connection the provider uses, and `fleet.*` belongs to the app's fleet sync.
+- **Hidden settings can be managed.** Settings the tablet marks `hidden` are
+  mostly ones edited through custom screens in the app (`voice.wake_words`,
+  `ha.custom_pages`, `browser.url_filter`…). A few hold the app's runtime state
+  and shouldn't be set: `voice.pending_selects`, `alarms.runtime` and
+  `screensaver.immich_validated`.
+- **Per-device settings.** Settings the tablet marks `perDevice` (`device.name`,
+  `device.hostname`, `esphome.node_name`…) identify one tablet. When several
+  tablets share settings through a `locals` map, keep these out of it.
+
+## Import
+
+Not supported yet ([#3](https://github.com/EoinFarrell/terraform-provider-kiosksatellite/issues/3)).
+To start from a tablet's current settings, use the "only the ones you've
+changed" command on the [provider page](https://registry.terraform.io/providers/eoinfarrell/kiosksatellite/latest/docs).
+
+{{ .SchemaMarkdown | trimspace }}

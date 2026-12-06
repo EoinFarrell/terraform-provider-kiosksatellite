@@ -43,22 +43,22 @@ func (r *settingsResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *settingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Settings on a Kiosk Satellite device. Only the keys listed in `settings` are managed: " +
-			"other settings are left alone, and removing a key (or destroying the resource) changes nothing on the device.",
+		Description: "Settings on a Kiosk Satellite tablet. Only the keys listed in `settings` are managed: " +
+			"other settings are left alone, and removing a key (or destroying the resource) changes nothing on the tablet.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				Description: "The device URL.",
+				Description: "The tablet's URL.",
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"settings": schema.DynamicAttribute{
-				Description: "An object of setting key = value, using the dotted keys from the device's " +
+				Description: "An object of setting key = value, using the dotted keys from the tablet's " +
 					"`GET /api/settings` (e.g. `\"screensaver.mode\" = \"immich\"`). Lists and objects are " +
-					"accepted for settings the device stores as JSON strings (e.g. `\"voice.wake_words\" = [\"ok_nabu\"]`). " +
+					"accepted for settings the tablet stores as JSON strings (e.g. `\"voice.wake_words\" = [\"ok_nabu\"]`). " +
 					"`remote.*` and `fleet.*` settings can't be managed. Secret settings are write-only: " +
-					"drift is reported only if the device says the secret is unset.",
+					"drift is reported only if the tablet says the secret is unset.",
 				Required: true,
 			},
 		},

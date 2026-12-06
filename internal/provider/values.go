@@ -2,6 +2,7 @@ package provider
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -33,7 +34,7 @@ func elements(v types.Dynamic) (map[string]attr.Value, error) {
 	case basetypes.MapValue:
 		return u.Elements(), nil
 	default:
-		return nil, fmt.Errorf("settings must be an object of setting key = value, got %s", u.Type(nil))
+		return nil, fmt.Errorf("settings must be an object of setting key = value, got %s", u.Type(context.Background()))
 	}
 }
 
@@ -46,8 +47,8 @@ func rebuild(prior types.Dynamic, elems map[string]attr.Value) (types.Dynamic, e
 		same := true
 		for _, e := range elems {
 			if elemType == nil {
-				elemType = e.Type(nil)
-			} else if !elemType.Equal(e.Type(nil)) {
+				elemType = e.Type(context.Background())
+			} else if !elemType.Equal(e.Type(context.Background())) {
 				same = false
 				break
 			}
@@ -62,7 +63,7 @@ func rebuild(prior types.Dynamic, elems map[string]attr.Value) (types.Dynamic, e
 	}
 	attrTypes := make(map[string]attr.Type, len(elems))
 	for k, e := range elems {
-		attrTypes[k] = e.Type(nil)
+		attrTypes[k] = e.Type(context.Background())
 	}
 	o, diags := types.ObjectValue(attrTypes, elems)
 	if diags.HasError() {
@@ -100,7 +101,7 @@ func toGo(v attr.Value) (any, error) {
 	case basetypes.ObjectValue:
 		return mapToGo(v.Attributes())
 	}
-	return nil, fmt.Errorf("unsupported value type %s", v.Type(nil))
+	return nil, fmt.Errorf("unsupported value type %s", v.Type(context.Background()))
 }
 
 func listToGo(elems []attr.Value) (any, error) {
@@ -153,7 +154,7 @@ func fromGo(v any) (attr.Value, error) {
 			if err != nil {
 				return nil, err
 			}
-			elems[i], elemTypes[i] = a, a.Type(nil)
+			elems[i], elemTypes[i] = a, a.Type(context.Background())
 		}
 		t, diags := types.TupleValue(elemTypes, elems)
 		if diags.HasError() {
@@ -173,7 +174,7 @@ func fromGo(v any) (attr.Value, error) {
 			if err != nil {
 				return nil, err
 			}
-			elems[k], attrTypes[k] = a, a.Type(nil)
+			elems[k], attrTypes[k] = a, a.Type(context.Background())
 		}
 		o, diags := types.ObjectValue(attrTypes, elems)
 		if diags.HasError() {

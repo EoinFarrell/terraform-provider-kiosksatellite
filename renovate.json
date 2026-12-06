@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":timezone(Europe/Dublin)"
+  ],
+  "schedule": [
+    "every weekend"
+  ],
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
+  "packageRules": [
+    {
+      "description": "Patch and minor updates merge themselves once the Tests checks pass",
+      "matchUpdateTypes": [
+        "patch",
+        "minor",
+        "digest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Major updates wait for a manual review",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "One PR for the terraform-plugin-* modules, which are released together",
+      "matchPackageNames": [
+        "github.com/hashicorp/terraform-plugin-{/,}**"
+      ],
+      "groupName": "terraform-plugin modules"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Tool versions pinned in workflows behind a '# renovate:' comment",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\S+: (?<currentValue>\\S+)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+name: Bug report
+description: Something the provider does wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please **remove passwords, tokens and keys** from anything you paste.
+  - type: input
+    id: provider-version
+    attributes:
+      label: Provider version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Kiosk Satellite app version
+      description: Shown in the app's settings, or `GET /api/info`.
+      placeholder: 2026.11.24
+    validations:
+      required: true
+  - type: input
+    id: terraform-version
+    attributes:
+      label: Terraform (or OpenTofu) version
+      placeholder: Terraform 1.17.2
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The `kiosksatellite_settings` block involved (secrets removed).
+      render: terraform
+  - type: textarea
+    id: setting
+    attributes:
+      label: The setting's definition from the tablet
+      description: |
+        The entry for the setting from `GET /api/settings`, e.g.
+        `curl -s -H "Authorization: Bearer $TOKEN" "$TABLET/api/settings" | jq '.settings[] | select(.key == "screensaver.mode")'`
+      render: json
+  - type: textarea
+    id: output
+    attributes:
+      label: Plan or apply output
+      render: shell

@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -81,6 +82,6 @@ func TestDeviceValueKeepsShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !isCollection(v) {
-		t.Errorf("drifted list came back as %s, want a collection", v.Type(nil))
+		t.Errorf("drifted list came back as %s, want a collection", v.Type(context.Background()))
 	}
 }
