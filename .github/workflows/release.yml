@@ -10,6 +10,10 @@
 #    to it, and the Terraform Registry picks it up. Published registry
 #    versions can't be removed, which is why a person merges the release PR.
 #
+# Actions are pinned to commit SHAs: the goreleaser job holds the signing key,
+# so a moved tag in a third-party action must not be able to reach it. Renovate
+# keeps the pins (and the version comments) current.
+#
 # Tags created by this workflow don't start other workflows, so goreleaser
 # runs here rather than on a tag push. To release an existing tag by hand,
 # run this workflow manually with the tag.
@@ -33,7 +37,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
           # A token other than GITHUB_TOKEN lets the release PR's own checks
@@ -44,27 +48,29 @@ jobs:
 
   goreleaser:
     needs: release-please
+    # The signing key lives in the release environment, which only main can use.
+    environment: release
     # Run for a release-please release, or a manual run with a tag.
     if: >-
       always() &&
       (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
           fetch-depth: 0
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
       - name: Import GPG key
         id: import_gpg
-        uses: crazy-max/ghaction-import-gpg@v7
+        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.PASSPHRASE }}
-      - uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           args: release --clean
         env:
