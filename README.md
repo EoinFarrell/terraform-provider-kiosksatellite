@@ -31,8 +31,8 @@ resource "kiosksatellite_settings" "kitchen" {
 }
 ```
 
-Tested against Kiosk Satellite 2026.11.24. HTTPS tablets aren't supported yet
-([#6](https://github.com/EoinFarrell/terraform-provider-kiosksatellite/issues/6)).
+Tested against Kiosk Satellite 2026.11.24. For a tablet with HTTPS on, see
+[HTTPS tablets](https://registry.terraform.io/providers/eoinfarrell/kiosksatellite/latest/docs#https-tablets).
 
 ## Development
 

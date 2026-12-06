@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"encoding/pem"
 	"fmt"
 	"regexp"
 	"testing"
@@ -181,5 +182,38 @@ resource "kiosksatellite_settings" "this" {
 			PlanOnly:    true,
 			ExpectError: regexp.MustCompile(`HTTP 401`),
 		}},
+	})
+}
+
+func TestAccSettings_https(t *testing.T) {
+	f, srv := newFakeTLSDevice(t)
+	cert := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
+	tlsConfig := func(extra string) string {
+		return fmt.Sprintf(`
+provider "kiosksatellite" {
+  url      = %q
+  password = %q
+  %s
+}
+resource "kiosksatellite_settings" "this" {
+  settings = { "screensaver.mode" = "immich" }
+}
+`, srv.URL, fakePassword, extra)
+	}
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: factories,
+		Steps: []resource.TestStep{
+			// Without the certificate, the error says where to get it.
+			{
+				Config:      tlsConfig(""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`public_certificate`),
+			},
+			{
+				Config: tlsConfig(fmt.Sprintf("public_certificate = %q", cert)),
+				Check:  checkDevice(f, "screensaver.mode", "immich"),
+			},
+		},
 	})
 }

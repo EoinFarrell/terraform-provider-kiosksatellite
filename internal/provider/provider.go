@@ -30,6 +30,8 @@ type providerModel struct {
 	URL                  types.String `tfsdk:"url"`
 	Password             types.String `tfsdk:"password"`
 	AdditionalSecretKeys types.Set    `tfsdk:"additional_secret_keys"`
+	PublicCertificate    types.String `tfsdk:"public_certificate"`
+	CACertificate        types.String `tfsdk:"ca_certificate"`
 }
 
 // providerData is what resources receive from Configure.
@@ -51,7 +53,8 @@ func (p *kioskProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp
 			"Use one aliased provider block per tablet.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				Description: "Base URL of the tablet's remote API, e.g. `http://kiosk.example.lan:2324`. " +
+				Description: "Base URL of the tablet's remote API, e.g. `http://kiosk.example.lan:2324`, " +
+					"or `https://…` when the tablet has **Use HTTPS** on. " +
 					"Can also be set with `KIOSKSATELLITE_URL`.",
 				Optional: true,
 			},
@@ -66,6 +69,20 @@ func (p *kioskProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp
 					"(for example `btproxy.key`). Their values are never read back from the tablet.",
 				Optional:    true,
 				ElementType: types.StringType,
+			},
+			"public_certificate": schema.StringAttribute{
+				Description: "For an HTTPS tablet with its own self-signed certificate: the PEM certificate from " +
+					"Settings > Device > TLS > Copy public certificate on the tablet (or `file(\"tablet.pem\")`). " +
+					"The provider trusts the public key in it, so the app's automatic yearly renewal keeps working; " +
+					"after **Replace certificate** you need to copy the new one. " +
+					"Can also be set with `KIOSKSATELLITE_PUBLIC_CERTIFICATE`. Conflicts with `ca_certificate`.",
+				Optional: true,
+			},
+			"ca_certificate": schema.StringAttribute{
+				Description: "For an HTTPS tablet whose certificate comes from your own CA: that CA's PEM certificate. " +
+					"The tablet's certificate must be valid for the url's hostname. " +
+					"Can also be set with `KIOSKSATELLITE_CA_CERTIFICATE`. Conflicts with `public_certificate`.",
+				Optional: true,
 			},
 		},
 	}
@@ -85,6 +102,15 @@ func (p *kioskProvider) Configure(ctx context.Context, req provider.ConfigureReq
 	if cfg.Password.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(path.Root("password"), "Unknown password",
 			"The password must be known when Terraform plans, because the provider reads the device's settings then.")
+	}
+	for _, a := range []struct {
+		name string
+		v    types.String
+	}{{"public_certificate", cfg.PublicCertificate}, {"ca_certificate", cfg.CACertificate}} {
+		if a.v.IsUnknown() {
+			resp.Diagnostics.AddAttributeError(path.Root(a.name), "Unknown certificate",
+				"The "+a.name+" must be known when Terraform plans, because the provider reads the device's settings then.")
+		}
 	}
 	if resp.Diagnostics.HasError() {
 		return
@@ -119,7 +145,23 @@ func (p *kioskProvider) Configure(ctx context.Context, req provider.ConfigureReq
 		return
 	}
 
-	data := &providerData{client: client.New(url, password), extraSecrets: extra}
+	tlsOpts := client.TLSOptions{
+		PublicCertificatePEM: os.Getenv("KIOSKSATELLITE_PUBLIC_CERTIFICATE"),
+		CACertificatePEM:     os.Getenv("KIOSKSATELLITE_CA_CERTIFICATE"),
+	}
+	if !cfg.PublicCertificate.IsNull() {
+		tlsOpts.PublicCertificatePEM = cfg.PublicCertificate.ValueString()
+	}
+	if !cfg.CACertificate.IsNull() {
+		tlsOpts.CACertificatePEM = cfg.CACertificate.ValueString()
+	}
+	c, err := client.New(url, password, tlsOpts)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid TLS settings", err.Error())
+		return
+	}
+
+	data := &providerData{client: c, extraSecrets: extra}
 	resp.ResourceData = data
 	resp.DataSourceData = data
 }

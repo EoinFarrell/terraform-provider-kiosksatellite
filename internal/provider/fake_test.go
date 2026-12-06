@@ -24,6 +24,23 @@ type fakeDevice struct {
 
 func newFakeDevice(t *testing.T) (*fakeDevice, *httptest.Server) {
 	t.Helper()
+	f := newFake()
+	srv := httptest.NewServer(http.HandlerFunc(f.serve))
+	t.Cleanup(srv.Close)
+	return f, srv
+}
+
+// newFakeTLSDevice serves over HTTPS with httptest's self-signed certificate,
+// like a tablet with Use HTTPS on.
+func newFakeTLSDevice(t *testing.T) (*fakeDevice, *httptest.Server) {
+	t.Helper()
+	f := newFake()
+	srv := httptest.NewTLSServer(http.HandlerFunc(f.serve))
+	t.Cleanup(srv.Close)
+	return f, srv
+}
+
+func newFake() *fakeDevice {
 	f := &fakeDevice{
 		defs: []map[string]any{
 			{"key": "screensaver.enabled", "type": "boolean", "default": false},
@@ -42,9 +59,7 @@ func newFakeDevice(t *testing.T) (*fakeDevice, *httptest.Server) {
 	for _, d := range f.defs {
 		f.values[d["key"].(string)] = d["default"]
 	}
-	srv := httptest.NewServer(http.HandlerFunc(f.serve))
-	t.Cleanup(srv.Close)
-	return f, srv
+	return f
 }
 
 func (f *fakeDevice) set(key string, v any) {

@@ -49,12 +49,41 @@ provider "kiosksatellite" {
   # Settings that hold secrets but aren't flagged secret by the tablet.
   additional_secret_keys = ["btproxy.key"]
 }
+
+# A tablet with Use HTTPS on, trusting the certificate copied from
+# Settings > Device > TLS on the tablet.
+provider "kiosksatellite" {
+  alias              = "hallway"
+  url                = "https://kiosk-hallway.example.lan:2324"
+  password           = var.hallway_password
+  public_certificate = file("${path.module}/kiosk-hallway.pem")
+}
 ```
 
 The password can also come from `KIOSKSATELLITE_PASSWORD`, and the URL from
 `KIOSKSATELLITE_URL`. The provider logs in with the password on each run. The
 token it gets is kept only in memory, though the tablet treats it as valid for
 7 days (the app's default).
+
+#### HTTPS tablets
+
+With **Use HTTPS** on (`remote.tls`), use an `https://` URL and tell the
+provider which certificate to trust:
+
+- **The tablet's own self-signed certificate** (the usual case): on the tablet,
+  open **Settings → Device → TLS**, tap **Copy public certificate**, and save it
+  as a file next to your config. The remote admin page can download it too.
+  Then set `public_certificate = file("kiosk-kitchen.pem")`. It isn't secret.
+
+  The provider trusts the public key inside the certificate rather than the
+  certificate itself. The app renews its certificate every year with the same
+  key, so renewals keep working. **Replace certificate** makes a new key, so
+  after that, copy the certificate again.
+- **A certificate from your own CA**: set `ca_certificate` to the CA's PEM
+  certificate. The tablet's certificate must be valid for the URL's hostname.
+
+To use the `curl` commands below against an HTTPS tablet, add
+`--cacert kiosk-kitchen.pem` and use the address the certificate was made for.
 
 ### 3. Find the setting keys
 
@@ -111,10 +140,6 @@ settings are written, compared and validated.
   same settings on a follower would fight the leader on every apply. Manage the
   leader, or only settings fleet sync doesn't cover. `fleet.*` settings can't
   be managed at all.
-- **HTTPS isn't supported yet.** With **Use HTTPS** on (`remote.tls`), the
-  tablet uses a self-signed certificate the provider can't verify yet
-  ([#6](https://github.com/EoinFarrell/terraform-provider-kiosksatellite/issues/6)).
-  Use plain HTTP on a trusted network for now.
 - **App versions.** Tested against Kiosk Satellite 2026.11.24. App updates can
   rename or remove settings; plan fails on a key the tablet no longer has, so
   you'll see it before anything is applied.
@@ -125,5 +150,7 @@ settings are written, compared and validated.
 ### Optional
 
 - `additional_secret_keys` (Set of String) Settings to treat as secret even though the tablet doesn't flag them (for example `btproxy.key`). Their values are never read back from the tablet.
+- `ca_certificate` (String) For an HTTPS tablet whose certificate comes from your own CA: that CA's PEM certificate. The tablet's certificate must be valid for the url's hostname. Can also be set with `KIOSKSATELLITE_CA_CERTIFICATE`. Conflicts with `public_certificate`.
 - `password` (String, Sensitive) The tablet's remote admin password. The provider logs in with it on each run. Can also be set with `KIOSKSATELLITE_PASSWORD`.
-- `url` (String) Base URL of the tablet's remote API, e.g. `http://kiosk.example.lan:2324`. Can also be set with `KIOSKSATELLITE_URL`.
+- `public_certificate` (String) For an HTTPS tablet with its own self-signed certificate: the PEM certificate from Settings > Device > TLS > Copy public certificate on the tablet (or `file("tablet.pem")`). The provider trusts the public key in it, so the app's automatic yearly renewal keeps working; after **Replace certificate** you need to copy the new one. Can also be set with `KIOSKSATELLITE_PUBLIC_CERTIFICATE`. Conflicts with `ca_certificate`.
+- `url` (String) Base URL of the tablet's remote API, e.g. `http://kiosk.example.lan:2324`, or `https://…` when the tablet has **Use HTTPS** on. Can also be set with `KIOSKSATELLITE_URL`.
