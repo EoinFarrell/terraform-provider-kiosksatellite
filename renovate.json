@@ -31,6 +31,23 @@
       "automerge": false
     },
     {
+      "description": "Go module updates change the released binary, so commit them as fix(deps) and release-please cuts a patch release",
+      "matchManagers": [
+        "gomod"
+      ],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Except tfplugindocs, a docs tool that isn't in the binary",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "github.com/hashicorp/terraform-plugin-docs"
+      ],
+      "semanticCommitType": "chore"
+    },
+    {
       "description": "One PR for the terraform-plugin-* modules, which are released together",
       "matchPackageNames": [
         "github.com/hashicorp/terraform-plugin-{/,}**"
